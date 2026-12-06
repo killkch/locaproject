@@ -1,0 +1,29 @@
+rules_version = '2';
+
+service firebase.storage {
+  match /b/{bucket}/o {
+    // -----------------------------------------------------------------------
+    // locations/{userId}/{fileName}: 장소 등록 대표 이미지 (300x300 JPEG)
+    // - 읽기(read): 로케이션 카드 표시를 위해 공개 열람 허용
+    // - 업로드(create/update): 로그인한 본인 폴더 + 2MB 이하 + image/* 파일만 허용
+    // - 삭제(delete): 로그인한 본인만 허용
+    // -----------------------------------------------------------------------
+    match /locations/{userId}/{fileName} {
+      allow read: if true;
+
+      allow create, update: if request.auth != null
+        && request.auth.uid == userId
+        && request.resource != null
+        && request.resource.size < 2 * 1024 * 1024
+        && request.resource.contentType.matches('image/.*');
+
+      allow delete: if request.auth != null
+        && request.auth.uid == userId;
+    }
+
+    // 명시적으로 허용되지 않은 나머지 모든 Storage 경로는 접근을 차단합니다.
+    match /{allPaths=**} {
+      allow read, write: if false;
+    }
+  }
+}

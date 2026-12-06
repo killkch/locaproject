@@ -73,8 +73,7 @@ const LOCATIONS: LocationItem[] = [
     category: "거리·도시",
     title: "유럽풍 벽돌 거리",
     specSummary: "실외 · 적벽돌 파사드 · 자연광 확산",
-    imageUrl:
-      "https://lh3.googleusercontent.com/aida/ALJJyrCqcOmrK-kTCWa0W_j9t990JBj4XYh0egkt8RsiHwYZz0QG1F6lmEHwoCb1NuHUb7PYomBulMiDL78eWzOokuQ9d3W7PHSqnRTeESSjb8adjenniyYFByvTp6309MUGIt_RgjUyE2LVyglYWHfACzcXvUyfDZqCwKRkiyh3OfZQWpQt9bp6lnM7tt-61oPdjWLWK7DwBMLsKECnABH4NbiTF6R_EepIVSh9YIBLK11duDldZZqFOCcGty99",
+    imageUrl: "/images/european-brick-street.jpg",
     imageAlt: "유럽풍 벽돌 거리 전경",
     tags: ["실외", "자연광"],
   },
@@ -92,8 +91,7 @@ const LOCATIONS: LocationItem[] = [
     category: "공공·업무",
     title: "유리 천장의 대형 홀",
     specSummary: "실내 · 천창 채광 · 넓은 이동 동선",
-    imageUrl:
-      "https://lh3.googleusercontent.com/aida/ALJJyrAKa3bEgRzaqdWd6qh0fNNlMLJM97Ru6mdgmyvD-28m4tw3hcGq3IK9FVMJB-wTuv8MgCKULAG3TczHYJ0dTvl4oCqWTlxTT4g1O4IZPF6JXx5X7SzLCm5fGH1lNr_rIzyx7mDShMoNA5cqVPmTe1-CidN0nQVxJfwqgC8IMISZ1fP2ojlYfIij4oIAEj1yG7i-K1Rr8O8BobWv-T8lKRu37spB_LQii4YHfGWj3UW49tsfTba-4aR92hg",
+    imageUrl: "/images/glass-ceiling-hall.jpg",
     imageAlt: "유리 천장의 대형 홀",
     tags: ["실내", "자연광"],
   },
@@ -102,8 +100,7 @@ const LOCATIONS: LocationItem[] = [
     category: "전통",
     title: "도심 속 한옥 마당",
     specSummary: "실내·외 연결 · 목조 마루 · 오후 사광",
-    imageUrl:
-      "https://lh3.googleusercontent.com/aida/ALJJyrBmD_jTP5xxIhabbQ2JcYmGsD8T7AYP0luEWuJ1i1EzFB4Z2n69vCRNALUjB4C0r-NBClnxNi6Io0UAQcdveI-LDZmpcjyCpEytnscU39i9lniqQNq_FO12re-fDo8-Y7mWxF2A9Y3BBhdggt4L-l0JWVQC6cnQiWe9wRS_ssgd4I-ZaIq1bZn1_oyFfHRsEgDrV8cdI8d0siOilx3GnTazs4uaeCXaMgpG95Wjx1kblkgi2E_ui15pGwSZgo9d",
+    imageUrl: "/images/hanok-courtyard.jpg",
     imageAlt: "도심 속 한옥 마당",
     tags: ["실내", "실외", "자연광"],
   },
@@ -112,8 +109,7 @@ const LOCATIONS: LocationItem[] = [
     category: "상업",
     title: "창가와 목재 테이블의 카페",
     specSummary: "실내 · 남향 통창 · 대관 협의 가능",
-    imageUrl:
-      "https://lh3.googleusercontent.com/aida/ALJJyrAVKuqfnmrOP_gQ73tfgOHH3THpcB4DqpEHey3p0C1Jor7-X0l6nIaE5zb1rCwnqm4blTTFn7DHq87tsOykOlR6xlp3u6PWKbPX_IR1wZQSzpHThxtaJzRWH1AKhk_09QCfrRurkMt31PMhAHmqCPm79UFdBuxjQaSWkE7jkSdSOwhQ9hRt5UvI_lP1OqkDuofACgOir_a8-nMiM2CU-w_qUviigq6DJ34NgwQHDWjj8zAVEcUE12OK",
+    imageUrl: "/images/wooden-table-cafe.jpg",
     imageAlt: "창가와 목재 테이블의 카페",
     tags: ["실내", "자연광", "대관 협의"],
   },
@@ -122,8 +118,7 @@ const LOCATIONS: LocationItem[] = [
     category: "자연",
     title: "노을과 스카이라인의 옥상",
     specSummary: "실외 · 360도 조망 · 화물 엘리베이터",
-    imageUrl:
-      "https://lh3.googleusercontent.com/aida/ALJJyrAloOah7MHtVjrFsY2Z7fPFka301zw3imkXp1PzBdyMA1Lci0bVwUaKkn94C5mHoa-4cCkB1-g4ujNg9tmHOTnlznC1NfhnpfvG7-pIG7Atx65FZXW0mS-o73X2WOzXVCGQ3RfEvr7T2YM7lmX0tQ_XF6KFRTDdXheVXMgGv7OWM5WPQUzgpOIEzRCIY9C83ZxeGbV1MGwO_UFa9IwEijpdWBjVTxLfRfysA60LMNaczi9H41Kr_l2Nrsak2LFl",
+    imageUrl: "/images/sunset-skyline-rooftop.jpg",
     imageAlt: "노을과 스카이라인의 옥상",
     tags: ["실외", "화물 엘리베이터"],
   },
@@ -280,12 +275,12 @@ export default function LocationCollection() {
               </span>
             </div>
 
-            <button
-              type="button"
-              className="inline-flex items-center justify-center gap-gutter-sm rounded bg-light-primary text-light-on-primary px-gutter-md py-gutter-sm font-label text-label-md transition-colors duration-state-change ease-state-change hover:bg-light-primary-container focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-primary focus-visible:ring-offset-2 cursor-pointer"
+            <Link
+              href="/register"
+              className="inline-flex items-center justify-center gap-gutter-sm rounded bg-light-primary text-light-on-primary px-gutter-md py-gutter-sm font-label text-label-md transition-colors duration-state-change ease-state-change hover:bg-light-primary-container focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-primary focus-visible:ring-offset-2"
             >
               <span>+ 나만의 장소 등록</span>
-            </button>
+            </Link>
           </div>
         </section>
 

@@ -11,7 +11,7 @@ import AuthModal from "@/components/auth-modal";
 const NAV_ITEMS = [
   { id: "explore", label: "AI 분석 · 둘러보기", href: "/" },
   { id: "archive", label: "로케이션 아카이브", href: "/archive" },
-  { id: "register", label: "장소 등록하기", href: "#" },
+  { id: "register", label: "장소 등록하기", href: "/register" },
   { id: "myloca", label: "My Loca", href: "/myloca" },
   { id: "pricing", label: "요금제", href: "/pricing" },
 ] as const;

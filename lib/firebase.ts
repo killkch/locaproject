@@ -1,6 +1,7 @@
 import { getApp, getApps, initializeApp, type FirebaseApp } from "firebase/app";
 import { getAuth, type Auth } from "firebase/auth";
 import { getFirestore, type Firestore } from "firebase/firestore";
+import { getStorage, type FirebaseStorage } from "firebase/storage";
 
 // .env.local 파일에 안전하게 분리 저장한 Firebase 프로젝트 설정값을 불러옵니다.
 // 코드에 키를 직접 적지 않고 환경변수를 사용하는 것이 보안 모범 사례입니다.
@@ -22,7 +23,10 @@ const app: FirebaseApp =
 // Firebase Authentication(이메일/비밀번호, Google 로그인 등)을 담당하는 핵심 객체입니다.
 export const auth: Auth = getAuth(app);
 
-// Cloud Firestore 데이터베이스(users 컬렉션 등)에 접근하는 핵심 객체입니다.
+// Cloud Firestore 데이터베이스(users, locations 컬렉션 등)에 접근하는 핵심 객체입니다.
 export const db: Firestore = getFirestore(app);
+
+// Firebase Storage(300x300 변환된 장소 사진 업로드)에 접근하는 핵심 객체입니다.
+export const storage: FirebaseStorage = getStorage(app);
 
 export default app;
