@@ -92,7 +92,7 @@ function LockIcon() {
 }
 
 // 헤더의 '장소 등록하기' 메뉴에서 표시되는 로케이션 등록 컴포넌트입니다.
-// 선택한 이미지는 자동으로 300x400(3:4 비율) JPEG로 변환되어 Firebase Storage에 업로드됩니다.
+// 선택한 이미지는 자동으로 400x300(4:3 비율) JPEG로 변환되어 Firebase Storage에 업로드됩니다.
 export default function RegisterLoca() {
   const { user, loading } = useAuth();
 
@@ -112,7 +112,7 @@ export default function RegisterLoca() {
   const [detailAddress, setDetailAddress] = useState<string>("");
   const [contact, setContact] = useState<string>("");
 
-  // 이미지 선택 및 300x300 변환 관련 상태
+  // 이미지 선택 및 400x300 변환 관련 상태
   const [resizedImage, setResizedImage] = useState<ResizedImageResult | null>(
     null
   );
@@ -128,13 +128,13 @@ export default function RegisterLoca() {
   // 숨겨진 파일 입력(input type="file")을 제어하기 위한 참조(ref)
   const fileInputRef = useRef<HTMLInputElement>(null);
 
-  // 선택한 이미지 파일을 즉시 300x400(3:4 비율) JPEG로 변환하는 공통 함수입니다.
+  // 선택한 이미지 파일을 즉시 400x300(4:3 비율) JPEG로 변환하는 공통 함수입니다.
   const processSelectedFile = async (file: File) => {
     setErrorMessage("");
     setIsResizing(true);
 
     try {
-      const converted = await resizeImageToSize(file, 300, 400, 0.88);
+      const converted = await resizeImageToSize(file, 400, 300, 0.88);
       setResizedImage(converted);
     } catch (error) {
       const message =
@@ -197,7 +197,7 @@ export default function RegisterLoca() {
 
     if (!resizedImage) {
       setErrorMessage(
-        "장소 대표 이미지를 선택해 주세요. (자동으로 300×400으로 변환됩니다)"
+        "장소 대표 이미지를 선택해 주세요. (자동으로 400×300으로 변환됩니다)"
       );
       return;
     }
@@ -259,7 +259,7 @@ export default function RegisterLoca() {
             className="flex flex-col gap-gutter-sm pb-gutter-lg border-b border-light-outline-variant"
           >
             <span className="font-mono text-mono-sm uppercase text-accent-amber">
-              REGISTER LOCATION · 300×400 AUTO RESIZE
+              REGISTER LOCATION · 400×300 AUTO RESIZE
             </span>
             <h1
               id="register-heading"
@@ -272,7 +272,7 @@ export default function RegisterLoca() {
             <p className="font-body text-body-lg text-light-on-surface-variant max-w-2xl text-pretty">
               공간 사진과 기초 촬영 정보를 입력해 주세요. 선택한 사진은 자동으로{" "}
               <strong className="font-label text-light-on-surface">
-                300 × 400 px
+                400 × 300 px
               </strong>{" "}
               표준 크기로 변환되어 Firebase Storage에 안전하게 저장됩니다.
             </p>
@@ -315,8 +315,8 @@ export default function RegisterLoca() {
               aria-label="장소 등록 완료"
               className="rounded-md border border-light-outline-variant bg-light-surface-container-lowest p-gutter-lg md:p-gutter-xl flex flex-col md:flex-row items-center gap-gutter-xl"
             >
-              {/* Storage에 실제 저장된 300x400 이미지 확인 */}
-              <div className="w-[300px] h-[400px] max-w-full shrink-0 rounded-md border border-light-outline-variant bg-light-surface-container-low overflow-hidden">
+              {/* Storage에 실제 저장된 400x300 이미지 확인 */}
+              <div className="w-full md:w-[400px] aspect-[4/3] shrink-0 rounded-md border border-light-outline-variant bg-light-surface-container-low overflow-hidden">
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img
                   src={registeredResult.imageUrl}
@@ -328,7 +328,7 @@ export default function RegisterLoca() {
               <div className="flex-1 flex flex-col gap-gutter-md">
                 <div className="flex flex-col gap-gutter-xs">
                   <span className="font-mono text-mono-sm uppercase text-studio-blue">
-                    UPLOADED TO FIREBASE STORAGE · 300×400 PX
+                    UPLOADED TO FIREBASE STORAGE · 400×300 PX
                   </span>
                   <h2 className="font-headline text-headline-lg text-light-on-surface">
                     장소 등록이 완료되었습니다!
@@ -337,7 +337,7 @@ export default function RegisterLoca() {
                     <strong className="font-label text-light-on-surface">
                       {registeredResult.title}
                     </strong>{" "}
-                    ({registeredResult.category})의 300×400 변환 이미지가
+                    ({registeredResult.category})의 400×300 변환 이미지가
                     Firebase Storage에 업로드되었고, 스펙 정보가 Firestore에
                     안전하게 저장되었습니다.
                   </p>
@@ -373,14 +373,14 @@ export default function RegisterLoca() {
               </div>
             </section>
           ) : (
-            /* 장소 등록 입력 폼 + 300x300 이미지 변환 미리보기 레이아웃 */
+            /* 장소 등록 입력 폼 + 400x300 이미지 변환 미리보기 레이아웃 */
             <form
               onSubmit={handleSubmit}
               className="grid grid-cols-1 lg:grid-cols-12 gap-gutter-xl items-start"
             >
-              {/* 좌측 칼럼 (5/12): 300x300 이미지 업로더 및 실시간 카드 미리보기 */}
+              {/* 좌측 칼럼 (5/12): 400x300 이미지 업로더 및 실시간 카드 미리보기 */}
               <div className="lg:col-span-5 flex flex-col gap-gutter-lg">
-                {/* 대표 사진 선택 & 300x300 자동 변환 카드 */}
+                {/* 대표 사진 선택 & 400x300 자동 변환 카드 */}
                 <section className="rounded-md border border-light-outline-variant bg-light-surface-container-lowest p-gutter-lg flex flex-col gap-gutter-md">
                   <div className="flex items-center justify-between gap-gutter-sm">
                     <div className="flex flex-col gap-gutter-xs">
@@ -388,11 +388,11 @@ export default function RegisterLoca() {
                         장소 대표 이미지 *
                       </h2>
                       <p className="font-body text-body-sm text-light-on-surface-variant">
-                        선택 즉시 300 × 400 px (3:4 비율)로 자동 변환됩니다.
+                        선택 즉시 400 × 300 px (4:3 비율)로 자동 변환됩니다.
                       </p>
                     </div>
                     <span className="font-mono text-mono-sm text-accent-amber uppercase shrink-0">
-                      300×400
+                      400×300
                     </span>
                   </div>
 
@@ -406,7 +406,7 @@ export default function RegisterLoca() {
                     aria-label="장소 대표 이미지 파일 선택"
                   />
 
-                  {/* 드래그 앤 드롭 & 300x300 미리보기 박스 */}
+                  {/* 드래그 앤 드롭 & 400x300 미리보기 박스 */}
                   <div
                     onDragOver={(event) => {
                       event.preventDefault();
@@ -421,19 +421,19 @@ export default function RegisterLoca() {
                     }`}
                   >
                     {isResizing ? (
-                      <div className="w-[300px] h-[400px] max-w-full flex flex-col items-center justify-center gap-gutter-sm">
+                      <div className="w-full max-w-[400px] aspect-[4/3] flex flex-col items-center justify-center gap-gutter-sm">
                         <span className="font-label text-label-md text-light-on-surface">
-                          300 × 400 크기로 변환 중...
+                          400 × 300 크기로 변환 중...
                         </span>
                       </div>
                     ) : resizedImage ? (
                       <>
-                        {/* 실제 300x400 해상도로 변환된 미리보기 */}
-                        <div className="relative w-[300px] h-[400px] max-w-full rounded border border-light-outline-variant bg-light-surface-container-lowest overflow-hidden shadow-xs">
+                        {/* 실제 400x300 해상도로 변환된 미리보기 */}
+                        <div className="relative w-full max-w-[400px] aspect-[4/3] rounded border border-light-outline-variant bg-light-surface-container-lowest overflow-hidden shadow-xs">
                           {/* eslint-disable-next-line @next/next/no-img-element */}
                           <img
                             src={resizedImage.previewDataUrl}
-                            alt="300x400 변환된 장소 이미지 미리보기"
+                            alt="400x300 변환된 장소 이미지 미리보기"
                             className="w-full h-full object-cover"
                           />
                           <span className="absolute bottom-2 right-2 rounded bg-light-primary/85 px-gutter-sm py-0.5 font-mono text-mono-sm text-light-on-primary tabular-nums">
@@ -486,7 +486,7 @@ export default function RegisterLoca() {
                           사진을 끌어다 놓거나 버튼을 눌러 선택하세요
                         </p>
                         <p className="font-body text-body-sm text-light-on-surface-variant">
-                          JPG, PNG, WEBP 지원 · 중앙 3:4 크롭 후 300×400 JPEG로
+                          JPG, PNG, WEBP 지원 · 중앙 4:3 크롭 후 400×300 JPEG로
                           자동 변환
                         </p>
                         <button
@@ -507,7 +507,7 @@ export default function RegisterLoca() {
                     CARD PREVIEW
                   </span>
                   <div className="flex items-center gap-gutter-md">
-                    <div className="w-[75px] h-[100px] shrink-0 rounded border border-light-outline-variant bg-light-surface-container-low overflow-hidden flex items-center justify-center">
+                    <div className="w-[100px] h-[75px] shrink-0 rounded border border-light-outline-variant bg-light-surface-container-low overflow-hidden flex items-center justify-center">
                       {resizedImage ? (
                         // eslint-disable-next-line @next/next/no-img-element
                         <img
@@ -517,7 +517,7 @@ export default function RegisterLoca() {
                         />
                       ) : (
                         <span className="font-mono text-mono-sm text-light-outline">
-                          300×400
+                          400×300
                         </span>
                       )}
                     </div>
@@ -783,7 +783,7 @@ export default function RegisterLoca() {
                 {/* 최종 제출 버튼 바 */}
                 <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-gutter-md">
                   <p className="font-body text-body-sm text-light-on-surface-variant">
-                    등록 버튼 클릭 시 300×400 이미지가 Firebase Storage에
+                    등록 버튼 클릭 시 400×300 이미지가 Firebase Storage에
                     업로드됩니다.
                   </p>
                   <button

@@ -6,7 +6,7 @@ import RegisterLoca from "@/components/registerloca";
 export const metadata: Metadata = {
   title: "LOCA — 장소 등록하기",
   description:
-    "촬영 장소의 사진(300×400 자동 변환)과 기초 촬영 스펙을 등록하는 LOCA 장소 등록 페이지입니다.",
+    "촬영 장소의 사진(400×300 자동 변환)과 기초 촬영 스펙을 등록하는 LOCA 장소 등록 페이지입니다.",
 };
 
 // '/register' 주소로 접속했을 때 표시되는 장소 등록 페이지입니다.

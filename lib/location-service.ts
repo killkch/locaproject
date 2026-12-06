@@ -65,7 +65,7 @@ export interface StoredLocationItem {
 }
 
 /**
- * 1) 300x400으로 변환된 JPEG 이미지를 Firebase Storage에 업로드하고,
+ * 1) 400x300으로 변환된 JPEG 이미지를 Firebase Storage에 업로드하고,
  * 2) 민감 정보(상세 주소·연락처)를 서버 API에서 AES-256-GCM 암호화한 뒤,
  * 3) 최종 장소 문서를 Firestore `locations` 컬렉션에 저장합니다.
  */

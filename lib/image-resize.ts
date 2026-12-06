@@ -1,4 +1,4 @@
-// 브라우저에서 사용자가 선택한 원본 이미지를 지정 크기(기본 300x400) JPEG로 변환한 결과 타입입니다.
+// 브라우저에서 사용자가 선택한 원본 이미지를 지정 크기(기본 400x300) JPEG로 변환한 결과 타입입니다.
 export interface ResizedImageResult {
   // Firebase Storage에 업로드할 최종 변환 이미지 데이터(Blob)
   blob: Blob;
@@ -9,7 +9,7 @@ export interface ResizedImageResult {
   originalWidth: number;
   originalHeight: number;
   originalBytes: number;
-  // 변환된 결과 정보 (300 x 400)
+  // 변환된 결과 정보 (400 x 300)
   width: number;
   height: number;
   bytes: number;
@@ -19,14 +19,14 @@ export interface ResizedImageResult {
 const MAX_ORIGINAL_FILE_BYTES = 20 * 1024 * 1024;
 
 /**
- * 사용자가 선택한 이미지 파일을 목표 비율(기본 300:400 = 3:4)에 맞춰
+ * 사용자가 선택한 이미지 파일을 목표 비율(기본 400:300 = 4:3)에 맞춰
  * 비율이 찌그러지지 않게 중앙 크롭(Center Crop)한 뒤,
- * 정확히 targetWidth x targetHeight (기본 300 x 400 px) 크기의 JPEG로 변환합니다.
+ * 정확히 targetWidth x targetHeight (기본 400 x 300 px) 크기의 JPEG로 변환합니다.
  */
 export async function resizeImageToSize(
   file: File,
-  targetWidth = 300,
-  targetHeight = 400,
+  targetWidth = 400,
+  targetHeight = 300,
   quality = 0.88
 ): Promise<ResizedImageResult> {
   // 1. 이미지 파일 형식 및 용량 사전 검증
@@ -55,7 +55,7 @@ export async function resizeImageToSize(
     const originalWidth = loadedImage.naturalWidth;
     const originalHeight = loadedImage.naturalHeight;
 
-    // 3. 원본과 목표(300x400)의 가로/세로 비율을 비교해 찌그러짐 없이 중앙 크롭 영역을 계산합니다.
+    // 3. 원본과 목표(400x300)의 가로/세로 비율을 비교해 찌그러짐 없이 중앙 크롭 영역을 계산합니다.
     const targetRatio = targetWidth / targetHeight;
     const sourceRatio = originalWidth / originalHeight;
 
@@ -74,7 +74,7 @@ export async function resizeImageToSize(
       sourceY = Math.floor((originalHeight - cropHeight) / 2);
     }
 
-    // 4. 300 x 400 크기의 Canvas를 생성하고 고품질 리샘플링으로 이미지를 그립니다.
+    // 4. 400 x 300 크기의 Canvas를 생성하고 고품질 리샘플링으로 이미지를 그립니다.
     const canvas = document.createElement("canvas");
     canvas.width = targetWidth;
     canvas.height = targetHeight;

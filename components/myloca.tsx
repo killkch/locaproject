@@ -132,10 +132,10 @@ function LocationSpecModal({
           </button>
         </div>
 
-        {/* 본문: 저장된 300x400 이미지 + 상세 스펙 항목 */}
+        {/* 본문: 저장된 400x300 이미지 + 상세 스펙 항목 */}
         <div className="p-gutter-lg flex flex-col gap-gutter-md max-h-[75vh] overflow-y-auto">
           <div className="flex flex-col sm:flex-row gap-gutter-md items-start">
-            <div className="w-36 h-48 shrink-0 rounded border border-light-outline-variant bg-light-surface-container-low overflow-hidden">
+            <div className="w-44 aspect-[4/3] shrink-0 rounded border border-light-outline-variant bg-light-surface-container-low overflow-hidden">
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img
                 src={location.imageUrl}
