@@ -2,14 +2,15 @@
 
 import { useState } from "react";
 import Link from "next/link";
+import { usePathname } from "next/navigation";
 import { useAuth } from "@/contexts/auth-context";
 import AuthModal from "@/components/auth-modal";
 
 // 상단 주 메뉴 항목을 배열로 관리합니다.
-// 추후 실제 페이지(/archive, /register 등)가 생기면 href 값만 바꿔주면 됩니다.
+// 실제 페이지가 생성되면 href 경로를 연결해 주면 자동으로 페이지 이동 및 활성화 표시가 동작합니다.
 const NAV_ITEMS = [
-  { id: "explore", label: "AI 분석 · 둘러보기", href: "#" },
-  { id: "archive", label: "표준화 아카이브", href: "#" },
+  { id: "explore", label: "AI 분석 · 둘러보기", href: "/" },
+  { id: "archive", label: "표준화 아카이브", href: "/archive" },
   { id: "register", label: "장소 등록하기", href: "#" },
   { id: "standard", label: "표준 스펙 기준", href: "#" },
   { id: "pricing", label: "요금제", href: "#" },
@@ -102,17 +103,24 @@ function MobileMenuIcon({ isOpen }: { isOpen: boolean }) {
   );
 }
 
-// 상단 내비게이션 헤더 바 컴포넌트입니다. (비로그인/로그인 상태에 따라 우측 버튼이 자동 전환됩니다)
+// 상단 내비게이션 헤더 바 컴포넌트입니다. (현재 URL 경로와 로그인 상태에 따라 자동 반영됩니다)
 export default function Header() {
+  // 현재 브라우저 주소 경로(예: "/", "/archive")를 읽어와 활성 메뉴를 자동으로 표시합니다.
+  const pathname = usePathname();
   // AuthProvider에서 현재 로그인 사용자 정보, 로딩 상태, 로그아웃 함수를 가져옵니다.
   const { user, loading, logout } = useAuth();
 
-  // 현재 선택(활성화)된 메뉴 ID 상태 (기본값: "explore")
-  const [activeNavId, setActiveNavId] = useState<string>("explore");
   // 모바일 메뉴 드로어가 열려 있는지 여부
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState<boolean>(false);
   // 로그인·회원가입 팝업 모달이 열려 있는지 여부
   const [isAuthModalOpen, setIsAuthModalOpen] = useState<boolean>(false);
+
+  // 각 메뉴 항목이 현재 접속한 페이지인지 판별하는 함수입니다.
+  const isActiveItem = (href: string) => {
+    if (href === "#") return false;
+    if (href === "/") return pathname === "/";
+    return pathname === href || pathname.startsWith(`${href}/`);
+  };
 
   // 로그아웃 버튼 클릭 시 안전하게 세션을 종료합니다.
   const handleLogout = async () => {
@@ -163,13 +171,12 @@ export default function Header() {
               className="hidden lg:flex items-center gap-gutter-xs"
             >
               {NAV_ITEMS.map((item) => {
-                const isActive = activeNavId === item.id;
+                const isActive = isActiveItem(item.href);
                 return (
                   <Link
                     key={item.id}
                     href={item.href}
                     aria-current={isActive ? "page" : undefined}
-                    onClick={() => setActiveNavId(item.id)}
                     className={`px-gutter-sm py-gutter-xs rounded font-label text-label-md transition-colors duration-state-change ease-state-change ${
                       isActive
                         ? "text-light-on-surface bg-light-surface-container"
@@ -239,16 +246,13 @@ export default function Header() {
               </p>
               <div className="flex flex-wrap gap-gutter-xs">
                 {NAV_ITEMS.map((item) => {
-                  const isActive = activeNavId === item.id;
+                  const isActive = isActiveItem(item.href);
                   return (
                     <Link
                       key={item.id}
                       href={item.href}
                       aria-current={isActive ? "page" : undefined}
-                      onClick={() => {
-                        setActiveNavId(item.id);
-                        setIsMobileMenuOpen(false);
-                      }}
+                      onClick={() => setIsMobileMenuOpen(false)}
                       className={`px-gutter-sm py-gutter-xs rounded font-label text-label-md transition-colors duration-state-change ease-state-change ${
                         isActive
                           ? "text-light-on-surface bg-light-surface-container"
@@ -265,7 +269,7 @@ export default function Header() {
         </div>
       </header>
 
-      {/* 이메일/비밀번호 로그인 · 회원가입 팝업 모달 */}
+      {/* 이메일/비밀번호 & Google 로그인 · 회원가입 팝업 모달 */}
       <AuthModal
         isOpen={isAuthModalOpen}
         onClose={() => setIsAuthModalOpen(false)}
