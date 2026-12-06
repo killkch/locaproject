@@ -83,8 +83,7 @@ const LOCATIONS: LocationItem[] = [
     category: "산업",
     title: "창고형 산업 공간",
     specSummary: "실내 · 층고 6.5m · 3상 전력 지원",
-    imageUrl:
-      "https://lh3.googleusercontent.com/aida/ALJJyrCAsiK7eIeHsw55P8ZxtahH93G9AdHVgQLRn0njzR8h4OGfvRMnHTPSeqRh8T9sp3fWKXLr20X2A0nbfFdzcaf05ZRiQY6jfBdCAd17xUGnaEl8r27hBNdj8Bpu5kZaEpLLa85KzcsnKKfG3IwcppUGcAnA1vW-OPnf4Yua-oXTeOsrNtHUIRFRwM73JiaoG1hRfov_bcYNImA3hww5aEYoI8kreH7Gi5SmRN20ztwj-IW6kSeQGbMd51utqACNleqwBw",
+    imageUrl: "/images/industrial-warehouse.jpg",
     imageAlt: "창고형 산업 공간 내부",
     tags: ["실내", "전력 지원"],
   },
@@ -439,6 +438,7 @@ export default function LocationCollection() {
                     src={location.imageUrl}
                     alt={location.imageAlt}
                     loading="lazy"
+                    referrerPolicy="no-referrer"
                     className="w-full h-full object-cover"
                   />
                   <span className="absolute top-3 left-3 rounded-full bg-light-surface-container-lowest/95 border border-light-outline-variant px-gutter-sm py-gutter-xs font-label text-label-sm text-light-on-surface">

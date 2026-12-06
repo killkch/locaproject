@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import Link from "next/link";
-import { usePathname } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import { useAuth } from "@/contexts/auth-context";
 import AuthModal from "@/components/auth-modal";
 
@@ -10,10 +10,10 @@ import AuthModal from "@/components/auth-modal";
 // 실제 페이지가 생성되면 href 경로를 연결해 주면 자동으로 페이지 이동 및 활성화 표시가 동작합니다.
 const NAV_ITEMS = [
   { id: "explore", label: "AI 분석 · 둘러보기", href: "/" },
-  { id: "archive", label: "표준화 아카이브", href: "/archive" },
+  { id: "archive", label: "로케이션 아카이브", href: "/archive" },
   { id: "register", label: "장소 등록하기", href: "#" },
-  { id: "standard", label: "표준 스펙 기준", href: "#" },
-  { id: "pricing", label: "요금제", href: "#" },
+  { id: "myloca", label: "My Loca", href: "/myloca" },
+  { id: "pricing", label: "요금제", href: "/pricing" },
 ] as const;
 
 // 좌측 브랜드 마크(카메라 뷰파인더 모양 로고) SVG 아이콘입니다.
@@ -107,6 +107,8 @@ function MobileMenuIcon({ isOpen }: { isOpen: boolean }) {
 export default function Header() {
   // 현재 브라우저 주소 경로(예: "/", "/archive")를 읽어와 활성 메뉴를 자동으로 표시합니다.
   const pathname = usePathname();
+  // 로그아웃 후 메인 페이지("/")로 이동시키기 위한 Next.js 라우터 객체입니다.
+  const router = useRouter();
   // AuthProvider에서 현재 로그인 사용자 정보, 로딩 상태, 로그아웃 함수를 가져옵니다.
   const { user, loading, logout } = useAuth();
 
@@ -122,10 +124,12 @@ export default function Header() {
     return pathname === href || pathname.startsWith(`${href}/`);
   };
 
-  // 로그아웃 버튼 클릭 시 안전하게 세션을 종료합니다.
+  // 로그아웃 버튼 클릭 시 안전하게 세션을 종료하고 'AI 분석 · 둘러보기' 페이지("/")로 이동합니다.
   const handleLogout = async () => {
     try {
       await logout();
+      setIsMobileMenuOpen(false);
+      router.push("/");
     } catch {
       // 로그아웃 실패 시에도 앱이 멈추지 않도록 안전하게 처리합니다.
     }

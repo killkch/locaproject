@@ -1,0 +1,56 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // -----------------------------------------------------------------------
+    // users 컬렉션: 로그인한 본인만 자신의 문서를 읽고 안전하게 동기화할 수 있습니다.
+    // - 최초 생성(create) 시: 기본 grade("user"), membership("free")만 허용
+    // - 갱신(update) 시: grade, membership, uid, createdAt 임의 조작 원천 차단
+    // - 삭제(delete): 클라이언트 직접 삭제 차단
+    // -----------------------------------------------------------------------
+    match /users/{userId} {
+      // 로그인한 본인만 자신의 사용자 문서를 읽을 수 있습니다.
+      allow read: if request.auth != null && request.auth.uid == userId;
+
+      // 최초 가입/로그인 시 본인 문서만 생성 가능하며, 등급과 멤버십은 기본값만 허용합니다.
+      allow create: if request.auth != null
+        && request.auth.uid == userId
+        && request.resource.data.keys().hasOnly([
+          'uid',
+          'email',
+          'displayName',
+          'photoURL',
+          'provider',
+          'grade',
+          'membership',
+          'encryptionVersion',
+          'createdAt',
+          'lastLoginAt'
+        ])
+        && request.resource.data.uid == userId
+        && request.resource.data.grade == 'user'
+        && request.resource.data.membership == 'free';
+
+      // 재로그인 시 암호화된 프로필과 lastLoginAt만 갱신할 수 있으며,
+      // grade, membership, uid, createdAt은 브라우저에서 절대 변경할 수 없습니다.
+      allow update: if request.auth != null
+        && request.auth.uid == userId
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly([
+          'email',
+          'displayName',
+          'photoURL',
+          'provider',
+          'encryptionVersion',
+          'lastLoginAt'
+        ]);
+
+      // 클라이언트에서의 직접 삭제를 차단합니다.
+      allow delete: if false;
+    }
+
+    // 명시적으로 허용되지 않은 나머지 모든 경로는 기본적으로 접근을 차단합니다.
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}
