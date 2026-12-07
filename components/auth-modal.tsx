@@ -79,8 +79,15 @@ function getFirebaseErrorMessage(error: unknown): string {
         return "이전 로그인 요청이 취소되었습니다. 다시 시도해 주세요.";
       case "auth/account-exists-with-different-credential":
         return "이미 다른 로그인 방식으로 가입된 이메일 주소입니다.";
+      case "auth/unauthorized-domain":
+        return "현재 사이트 도메인이 Firebase 승인된 도메인에 등록되지 않았습니다. Firebase 콘솔 > Authentication > 설정 > 승인된 도메인에 현재 도메인을 추가해 주세요. (auth/unauthorized-domain)";
+      case "auth/invalid-api-key":
+      case "auth/app-not-authorized":
+        return `Firebase 앱 설정 또는 API 키가 올바르지 않습니다. (${error.code})`;
+      case "auth/internal-error":
+        return "인증 서버 처리 중 일시적인 오류가 발생했습니다. 브라우저 팝업 차단 여부와 승인된 도메인 설정을 확인해 주세요. (auth/internal-error)";
       default:
-        return "인증 처리 중 오류가 발생했습니다. 잠시 후 다시 시도해 주세요.";
+        return `인증 처리 중 오류가 발생했습니다. 잠시 후 다시 시도해 주세요. (${error.code})`;
     }
   }
   return "알 수 없는 오류가 발생했습니다. 잠시 후 다시 시도해 주세요.";
