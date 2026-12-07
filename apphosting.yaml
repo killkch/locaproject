@@ -1,0 +1,63 @@
+# Firebase App Hosting 배포 설정 파일 (Next.js 16 풀스택 + AES-256-GCM 암호화 API 지원)
+# - 공개 Firebase 클라이언트 설정값은 BUILD/RUNTIME에 주입됩니다.
+# - 서버 전용 암호화 비밀 키(USER_DATA_ENCRYPTION_KEY)는 평문을 적지 않고
+#   Google Cloud Secret Manager에서 런타임에 안전하게 불러옵니다.
+
+runConfig:
+  # 트래픽이 없을 때 인스턴스를 0으로 줄여 불필요한 과금을 방지합니다.
+  minInstances: 0
+  maxInstances: 10
+  concurrency: 80
+  cpu: 1
+  memoryMiB: 512
+
+env:
+  # 1. Firebase 웹 앱 공개 설정 (브라우저 번들 및 서버 검증용)
+  - variable: NEXT_PUBLIC_FIREBASE_API_KEY
+    value: AIzaSyAGUe45JJCbFRSsOPSgdrrba8VSNgSuEHE
+    availability:
+      - BUILD
+      - RUNTIME
+
+  - variable: NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN
+    value: locaproject-77513.firebaseapp.com
+    availability:
+      - BUILD
+      - RUNTIME
+
+  - variable: NEXT_PUBLIC_FIREBASE_PROJECT_ID
+    value: locaproject-77513
+    availability:
+      - BUILD
+      - RUNTIME
+
+  - variable: NEXT_PUBLIC_FIREBASE_STORAGE_BUCKET
+    value: locaproject-77513.firebasestorage.app
+    availability:
+      - BUILD
+      - RUNTIME
+
+  - variable: NEXT_PUBLIC_FIREBASE_MESSAGING_SENDER_ID
+    value: "159400098259"
+    availability:
+      - BUILD
+      - RUNTIME
+
+  - variable: NEXT_PUBLIC_FIREBASE_APP_ID
+    value: 1:159400098259:web:cae1c4ee675ade3310d726
+    availability:
+      - BUILD
+      - RUNTIME
+
+  - variable: NEXT_PUBLIC_FIREBASE_MEASUREMENT_ID
+    value: G-68NLZ29NJR
+    availability:
+      - BUILD
+      - RUNTIME
+
+  # 2. 서버 전용 AES-256-GCM 암호화 비밀 키 (Cloud Secret Manager 연동)
+  # 절대 평문 값을 여기에 적지 마세요! 아래 이름으로 Secret Manager에 등록하여 사용합니다.
+  - variable: USER_DATA_ENCRYPTION_KEY
+    secret: USER_DATA_ENCRYPTION_KEY
+    availability:
+      - RUNTIME
