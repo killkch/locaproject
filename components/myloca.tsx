@@ -200,17 +200,7 @@ function LocationSpecModal({
 }
 
 // 로그인한 사용자의 Firestore `locations` 컬렉션을 실시간 구독해 보여주는 내부 보드입니다.
-function MyLocationsBoard({
-  ownerUid,
-  userEmail,
-  grade,
-  membership,
-}: {
-  ownerUid: string;
-  userEmail: string | null;
-  grade: string;
-  membership: string;
-}) {
+function MyLocationsBoard({ ownerUid }: { ownerUid: string }) {
   // Firestore에서 실시간으로 받아온 내 등록 장소 목록
   const [locations, setLocations] = useState<StoredLocationItem[]>([]);
   // 최초 Firestore 응답을 기다리는 로딩 상태
@@ -313,75 +303,51 @@ function MyLocationsBoard({
         </div>
       </section>
 
-      {/* 2. 내 계정 요약 및 검색/카테고리 필터 */}
-      <section
-        aria-label="내 등록 공간 검색 및 필터"
-        className="flex flex-col gap-gutter-md"
-      >
-        <div className="rounded border border-light-outline-variant bg-light-surface-container-low px-gutter-md py-gutter-sm flex flex-wrap items-center justify-between gap-gutter-sm">
-          <div className="flex items-center gap-gutter-sm">
-            <span
-              className="w-1.5 h-1.5 rounded-full bg-studio-blue shrink-0"
-              aria-hidden="true"
+      {/* 2. 검색 및 카테고리 필터 (등록된 장소가 1개 이상일 때만 표시) */}
+      {locations.length > 0 && (
+        <section
+          aria-label="내 등록 공간 검색 및 필터"
+          className="flex flex-col lg:flex-row lg:items-center gap-gutter-md"
+        >
+          <div className="relative flex items-center w-full lg:max-w-xs shrink-0">
+            <SearchIcon />
+            <input
+              id="myloca-search"
+              type="search"
+              aria-label="내 등록 장소 검색"
+              value={searchQuery}
+              onChange={(event) => setSearchQuery(event.target.value)}
+              placeholder="내 공간 이름, 지역, 특징 검색"
+              className="w-full rounded border border-light-outline-variant bg-light-surface-container-lowest pl-10 pr-gutter-md py-gutter-sm font-body text-body-sm text-light-on-surface placeholder:text-light-outline focus:border-light-primary focus:ring-1 focus:ring-light-primary focus:outline-none"
             />
-            <span className="font-body text-body-sm text-light-on-surface-variant">
-              <strong className="font-label text-light-on-surface">
-                {userEmail}
-              </strong>{" "}
-              계정으로 Firestore에 저장된 공간 목록입니다.
-            </span>
           </div>
 
-          <div className="flex items-center gap-gutter-sm font-mono text-mono-sm uppercase text-light-outline">
-            <span>GRADE: {grade}</span>
-            <span aria-hidden="true">·</span>
-            <span>PLAN: {membership}</span>
+          <div
+            role="group"
+            aria-label="공간 유형 필터"
+            className="flex flex-wrap items-center gap-gutter-xs"
+          >
+            {CATEGORIES.map((category) => {
+              const isSelected = activeCategory === category;
+              return (
+                <button
+                  key={category}
+                  type="button"
+                  aria-pressed={isSelected}
+                  onClick={() => setActiveCategory(category)}
+                  className={`rounded-full px-gutter-md py-gutter-xs font-label text-label-sm transition-colors duration-state-change ease-state-change cursor-pointer ${
+                    isSelected
+                      ? "bg-light-primary text-light-on-primary"
+                      : "border border-light-outline-variant bg-light-surface-container-lowest text-light-on-surface-variant hover:border-light-outline hover:text-light-on-surface"
+                  }`}
+                >
+                  {category}
+                </button>
+              );
+            })}
           </div>
-        </div>
-
-        {/* 등록된 장소가 1개 이상일 때만 검색 및 카테고리 필터를 표시합니다 */}
-        {locations.length > 0 && (
-          <div className="flex flex-col lg:flex-row lg:items-center gap-gutter-md">
-            <div className="relative flex items-center w-full lg:max-w-xs shrink-0">
-              <SearchIcon />
-              <input
-                id="myloca-search"
-                type="search"
-                aria-label="내 등록 장소 검색"
-                value={searchQuery}
-                onChange={(event) => setSearchQuery(event.target.value)}
-                placeholder="내 공간 이름, 지역, 특징 검색"
-                className="w-full rounded border border-light-outline-variant bg-light-surface-container-lowest pl-10 pr-gutter-md py-gutter-sm font-body text-body-sm text-light-on-surface placeholder:text-light-outline focus:border-light-primary focus:ring-1 focus:ring-light-primary focus:outline-none"
-              />
-            </div>
-
-            <div
-              role="group"
-              aria-label="공간 유형 필터"
-              className="flex flex-wrap items-center gap-gutter-xs"
-            >
-              {CATEGORIES.map((category) => {
-                const isSelected = activeCategory === category;
-                return (
-                  <button
-                    key={category}
-                    type="button"
-                    aria-pressed={isSelected}
-                    onClick={() => setActiveCategory(category)}
-                    className={`rounded-full px-gutter-md py-gutter-xs font-label text-label-sm transition-colors duration-state-change ease-state-change cursor-pointer ${
-                      isSelected
-                        ? "bg-light-primary text-light-on-primary"
-                        : "border border-light-outline-variant bg-light-surface-container-lowest text-light-on-surface-variant hover:border-light-outline hover:text-light-on-surface"
-                    }`}
-                  >
-                    {category}
-                  </button>
-                );
-              })}
-            </div>
-          </div>
-        )}
-      </section>
+        </section>
+      )}
 
       {/* 3. Firestore 조회 결과 영역 (로딩 / 에러 / 비어 있음 / 카드 목록) */}
       {fetchError ? (
@@ -512,8 +478,8 @@ function MyLocationsBoard({
 
 // 헤더의 'My Loca' 메뉴를 눌렀을 때 내가 등록한 지역 정보를 보여주는 컴포넌트입니다.
 export default function MyLoca() {
-  // 현재 로그인한 사용자 정보와 Firestore 등급/멤버십 정보를 가져옵니다.
-  const { user, accountMeta, loading } = useAuth();
+  // 현재 로그인한 사용자 정보를 가져옵니다.
+  const { user, loading } = useAuth();
   // 비로그인 상태에서 로그인 버튼을 눌렀을 때 팝업을 띄우기 위한 상태
   const [isAuthModalOpen, setIsAuthModalOpen] = useState<boolean>(false);
 
@@ -584,13 +550,7 @@ export default function MyLoca() {
             </>
           ) : (
             /* 로그인 상태: 계정이 바뀌면 key로 보드를 깔끔하게 초기화하고 Firestore 실시간 구독 시작 */
-            <MyLocationsBoard
-              key={user.uid}
-              ownerUid={user.uid}
-              userEmail={user.email}
-              grade={accountMeta?.grade ?? "user"}
-              membership={accountMeta?.membership ?? "free"}
-            />
+            <MyLocationsBoard key={user.uid} ownerUid={user.uid} />
           )}
         </div>
       </main>
