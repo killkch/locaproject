@@ -51,7 +51,7 @@ service cloud.firestore {
     // -----------------------------------------------------------------------
     // locations 컬렉션: 등록된 촬영 장소 정보 (민감정보는 AES-256-GCM 암호화 저장)
     // - 읽기(read): 로케이션 아카이브 및 My Loca 열람 허용
-    // - 생성(create): 로그인한 본인이 ownerUid와 일치하고 400x300 이미지 규격을 만족할 때만 허용
+    // - 생성(create): 로그인한 본인이 ownerUid와 일치하고 400x300 규격 및 1~5장 이미지 배열을 만족할 때만 허용
     // - 수정/삭제(update/delete): 등록한 소유자 본인만 허용
     // -----------------------------------------------------------------------
     match /locations/{locationId} {
@@ -62,7 +62,11 @@ service cloud.firestore {
         && request.resource.data.title is string
         && request.resource.data.title.size() > 0
         && request.resource.data.imageWidth == 400
-        && request.resource.data.imageHeight == 300;
+        && request.resource.data.imageHeight == 300
+        && request.resource.data.images is list
+        && request.resource.data.images.size() >= 1
+        && request.resource.data.images.size() <= 5
+        && request.resource.data.imageCount == request.resource.data.images.size();
 
       allow update: if request.auth != null
         && resource.data.ownerUid == request.auth.uid

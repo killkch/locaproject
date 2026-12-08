@@ -60,7 +60,7 @@ function LockIcon() {
   );
 }
 
-// 카드의 '표준 스펙 보기 ↗'를 눌렀을 때 Firestore에 저장된 상세 정보를 보여주는 모달입니다.
+// 카드의 '표준 스펙 보기 ↗'를 눌렀을 때 Firestore에 저장된 대표 이미지, 썸네일 및 상세 정보를 보여주는 모달입니다.
 function LocationSpecModal({
   location,
   onClose,
@@ -68,6 +68,9 @@ function LocationSpecModal({
   location: StoredLocationItem;
   onClose: () => void;
 }) {
+  // 모달 내에서 크게 보고 있는 현재 이미지 인덱스 (기본값: 0번 대표 이미지)
+  const [activeImageIndex, setActiveImageIndex] = useState<number>(0);
+
   useEffect(() => {
     const handleKeyDown = (event: KeyboardEvent) => {
       if (event.key === "Escape") onClose();
@@ -79,6 +82,9 @@ function LocationSpecModal({
       window.removeEventListener("keydown", handleKeyDown);
     };
   }, [onClose]);
+
+  const activeImage = location.images[activeImageIndex] ?? location.images[0];
+  const mainImageUrl = activeImage?.url || location.imageUrl;
 
   return (
     <div
@@ -94,7 +100,7 @@ function LocationSpecModal({
         aria-hidden="true"
       />
 
-      <div className="relative z-10 w-full max-w-lg rounded-lg border border-light-outline-variant bg-light-surface-container-lowest shadow-xl overflow-hidden">
+      <div className="relative z-10 w-full max-w-xl rounded-lg border border-light-outline-variant bg-light-surface-container-lowest shadow-xl overflow-hidden">
         {/* 상단 타이틀 바 */}
         <div className="flex items-start justify-between gap-gutter-md px-gutter-lg py-gutter-md border-b border-light-outline-variant">
           <div className="flex flex-col gap-gutter-xs">
@@ -132,19 +138,62 @@ function LocationSpecModal({
           </button>
         </div>
 
-        {/* 본문: 저장된 400x300 이미지 + 상세 스펙 항목 */}
-        <div className="p-gutter-lg flex flex-col gap-gutter-md max-h-[75vh] overflow-y-auto">
+        {/* 본문: 저장된 400x300 대표 이미지 + 하단 썸네일 갤러리 + 상세 스펙 항목 */}
+        <div className="p-gutter-lg flex flex-col gap-gutter-md max-h-[78vh] overflow-y-auto">
           <div className="flex flex-col sm:flex-row gap-gutter-md items-start">
-            <div className="w-44 aspect-[4/3] shrink-0 rounded border border-light-outline-variant bg-light-surface-container-low overflow-hidden">
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img
-                src={location.imageUrl}
-                alt={location.title}
-                className="w-full h-full object-cover"
-              />
+            {/* 좌측 이미지 영역 (메인 이미지 + 하단 썸네일 선택 바) */}
+            <div className="w-full sm:w-52 shrink-0 flex flex-col gap-gutter-xs">
+              <div className="relative w-full aspect-[4/3] rounded border border-light-outline-variant bg-light-surface-container-low overflow-hidden">
+                {mainImageUrl ? (
+                  // eslint-disable-next-line @next/next/no-img-element
+                  <img
+                    src={mainImageUrl}
+                    alt={location.title}
+                    className="w-full h-full object-cover"
+                  />
+                ) : (
+                  <div className="w-full h-full flex items-center justify-center font-mono text-mono-sm text-light-outline">
+                    NO IMAGE
+                  </div>
+                )}
+                {activeImageIndex === 0 && (
+                  <span className="absolute top-2 left-2 rounded-full bg-light-primary/90 px-2 py-0.5 font-label text-[11px] text-light-on-primary">
+                    대표
+                  </span>
+                )}
+              </div>
+
+              {/* 이미지가 2장 이상이면 클릭 전환 가능한 하단 썸네일 표시 */}
+              {location.images.length > 1 && (
+                <div className="grid grid-cols-5 gap-1">
+                  {location.images.map((img, idx) => {
+                    const isSelected = idx === activeImageIndex;
+                    return (
+                      <button
+                        key={img.storagePath || `${img.url}-${idx}`}
+                        type="button"
+                        onClick={() => setActiveImageIndex(idx)}
+                        aria-label={`${idx + 1}번째 이미지 보기`}
+                        className={`relative aspect-[4/3] rounded overflow-hidden border transition-colors cursor-pointer ${
+                          isSelected
+                            ? "border-light-primary ring-1 ring-light-primary"
+                            : "border-light-outline-variant opacity-75 hover:opacity-100"
+                        }`}
+                      >
+                        {/* eslint-disable-next-line @next/next/no-img-element */}
+                        <img
+                          src={img.url}
+                          alt={`${location.title} 썸네일 ${idx + 1}`}
+                          className="w-full h-full object-cover"
+                        />
+                      </button>
+                    );
+                  })}
+                </div>
+              )}
             </div>
 
-            <dl className="flex-1 grid grid-cols-1 gap-gutter-xs font-body text-body-sm">
+            <dl className="flex-1 w-full grid grid-cols-1 gap-gutter-xs font-body text-body-sm">
               <div className="flex justify-between gap-gutter-sm border-b border-light-outline-variant pb-1">
                 <dt className="text-light-on-surface-variant">공개 지역</dt>
                 <dd className="font-label text-light-on-surface text-right">
@@ -169,10 +218,16 @@ function LocationSpecModal({
                   {location.power || "-"}
                 </dd>
               </div>
-              <div className="flex justify-between gap-gutter-sm">
+              <div className="flex justify-between gap-gutter-sm border-b border-light-outline-variant pb-1">
                 <dt className="text-light-on-surface-variant">주차 · 동선</dt>
                 <dd className="font-label text-light-on-surface text-right">
                   {location.parking || "-"}
+                </dd>
+              </div>
+              <div className="flex justify-between gap-gutter-sm">
+                <dt className="text-light-on-surface-variant">등록 사진</dt>
+                <dd className="font-label text-light-on-surface text-right tabular-nums">
+                  {location.images.length}장 (400×300)
                 </dd>
               </div>
             </dl>
@@ -391,60 +446,92 @@ function MyLocationsBoard({ ownerUid }: { ownerUid: string }) {
           aria-label="내가 등록한 로케이션 목록"
           className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-gutter-lg items-stretch"
         >
-          {filteredLocations.map((location) => (
-            <article
-              key={location.id}
-              className="h-full rounded-md border border-light-outline-variant bg-light-surface-container-lowest overflow-hidden flex flex-col transition-colors duration-state-change ease-state-change hover:border-light-outline"
-            >
-              {/* 상단 썸네일 이미지 (Firebase Storage 300x300 저장 URL) 및 카테고리 알약 배지 */}
-              <div className="relative aspect-video bg-light-surface-container-low overflow-hidden">
-                {location.imageUrl ? (
-                  // eslint-disable-next-line @next/next/no-img-element
-                  <img
-                    src={location.imageUrl}
-                    alt={location.title}
-                    loading="lazy"
-                    className="w-full h-full object-cover"
-                  />
-                ) : (
-                  <div className="w-full h-full flex items-center justify-center font-mono text-mono-sm text-light-outline">
-                    NO IMAGE
+          {filteredLocations.map((location) => {
+            const extraThumbnails = location.images.slice(1);
+
+            return (
+              <article
+                key={location.id}
+                className="h-full rounded-md border border-light-outline-variant bg-light-surface-container-lowest overflow-hidden flex flex-col transition-colors duration-state-change ease-state-change hover:border-light-outline"
+              >
+                {/* 1) 가장 먼저 저장된 대표 이미지 (상단 메인 표시) */}
+                <div className="relative aspect-[4/3] bg-light-surface-container-low overflow-hidden">
+                  {location.imageUrl ? (
+                    // eslint-disable-next-line @next/next/no-img-element
+                    <img
+                      src={location.imageUrl}
+                      alt={location.title}
+                      loading="lazy"
+                      className="w-full h-full object-cover"
+                    />
+                  ) : (
+                    <div className="w-full h-full flex items-center justify-center font-mono text-mono-sm text-light-outline">
+                      NO IMAGE
+                    </div>
+                  )}
+                  <span className="absolute top-3 left-3 rounded-full bg-light-surface-container-lowest/95 border border-light-outline-variant px-gutter-sm py-gutter-xs font-label text-label-sm text-light-on-surface">
+                    {location.category}
+                  </span>
+                  {location.images.length > 1 && (
+                    <span className="absolute bottom-2.5 right-2.5 rounded-full bg-light-primary/85 px-gutter-sm py-0.5 font-mono text-mono-sm text-light-on-primary tabular-nums">
+                      +{extraThumbnails.length}
+                    </span>
+                  )}
+                </div>
+
+                {/* 2) 대표 이미지 이외의 추가 이미지 썸네일 스트립 */}
+                {extraThumbnails.length > 0 && (
+                  <div className="px-gutter-md pt-gutter-sm grid grid-cols-4 gap-1.5">
+                    {extraThumbnails.map((img, idx) => (
+                      <button
+                        key={img.storagePath || `${img.url}-${idx}`}
+                        type="button"
+                        onClick={() => setSelectedLocation(location)}
+                        aria-label={`${location.title} 추가 이미지 ${idx + 2} 자세히 보기`}
+                        className="relative aspect-[4/3] rounded-sm border border-light-outline-variant bg-light-surface-container-low overflow-hidden hover:border-light-primary transition-colors cursor-pointer"
+                      >
+                        {/* eslint-disable-next-line @next/next/no-img-element */}
+                        <img
+                          src={img.url}
+                          alt={`${location.title} 추가 이미지 ${idx + 2}`}
+                          loading="lazy"
+                          className="w-full h-full object-cover"
+                        />
+                      </button>
+                    ))}
                   </div>
                 )}
-                <span className="absolute top-3 left-3 rounded-full bg-light-surface-container-lowest/95 border border-light-outline-variant px-gutter-sm py-gutter-xs font-label text-label-sm text-light-on-surface">
-                  {location.category}
-                </span>
-              </div>
 
-              {/* 하단 제목, 스펙 요약, 상태 및 상세 스펙 보기 버튼 */}
-              <div className="p-gutter-md flex-1 flex flex-col justify-between gap-gutter-md">
-                <div className="flex flex-col gap-gutter-xs">
-                  <h2 className="font-title text-title-md text-light-on-surface">
-                    {location.title}
-                  </h2>
-                  <p className="font-body text-body-sm text-light-on-surface-variant tabular-nums">
-                    {location.specSummary ||
-                      [location.spaceType, location.region]
-                        .filter(Boolean)
-                        .join(" · ")}
-                  </p>
-                </div>
+                {/* 3) 하단 제목, 스펙 요약, 상태 및 상세 스펙 보기 버튼 */}
+                <div className="p-gutter-md flex-1 flex flex-col justify-between gap-gutter-md">
+                  <div className="flex flex-col gap-gutter-xs">
+                    <h2 className="font-title text-title-md text-light-on-surface">
+                      {location.title}
+                    </h2>
+                    <p className="font-body text-body-sm text-light-on-surface-variant tabular-nums">
+                      {location.specSummary ||
+                        [location.spaceType, location.region]
+                          .filter(Boolean)
+                          .join(" · ")}
+                    </p>
+                  </div>
 
-                <div className="pt-gutter-sm border-t border-light-outline-variant flex items-center justify-between">
-                  <span className="font-mono text-mono-sm text-light-outline uppercase">
-                    {location.status}
-                  </span>
-                  <button
-                    type="button"
-                    onClick={() => setSelectedLocation(location)}
-                    className="font-label text-label-sm text-light-on-surface hover:text-studio-blue transition-colors duration-state-change ease-state-change cursor-pointer"
-                  >
-                    표준 스펙 보기 ↗
-                  </button>
+                  <div className="pt-gutter-sm border-t border-light-outline-variant flex items-center justify-between">
+                    <span className="font-mono text-mono-sm text-light-outline uppercase">
+                      {location.status}
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => setSelectedLocation(location)}
+                      className="font-label text-label-sm text-light-on-surface hover:text-studio-blue transition-colors duration-state-change ease-state-change cursor-pointer"
+                    >
+                      표준 스펙 보기 ↗
+                    </button>
+                  </div>
                 </div>
-              </div>
-            </article>
-          ))}
+              </article>
+            );
+          })}
         </section>
       ) : (
         /* 검색/카테고리 필터 결과가 0건인 경우 */
@@ -468,6 +555,7 @@ function MyLocationsBoard({ ownerUid }: { ownerUid: string }) {
       {/* '표준 스펙 보기 ↗' 클릭 시 열리는 상세 정보 모달 */}
       {selectedLocation && (
         <LocationSpecModal
+          key={selectedLocation.id}
           location={selectedLocation}
           onClose={() => setSelectedLocation(null)}
         />

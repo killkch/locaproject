@@ -13,6 +13,9 @@ import { getDownloadURL, ref, uploadBytes } from "firebase/storage";
 import { db, storage } from "@/lib/firebase";
 import type { ResizedImageResult } from "@/lib/image-resize";
 
+// 한 장소당 업로드할 수 있는 최대 이미지 개수 상수입니다.
+export const MAX_LOCATION_IMAGES = 5;
+
 // 장소 등록 폼에서 입력받는 데이터 타입입니다.
 export interface RegisterLocationInput {
   title: string;
@@ -35,6 +38,17 @@ interface EncryptedLocationFieldsResponse {
   encryptionVersion: string;
 }
 
+// Firestore `locations/{docId}.images[]` 배열에 저장되는 개별 이미지 정보 타입입니다.
+export interface StoredLocationImage {
+  url: string;
+  storagePath: string;
+  width: number;
+  height: number;
+  bytes: number;
+  order: number;
+  isPrimary: boolean;
+}
+
 // 장소 등록 완료 후 화면에 보여줄 결과 타입입니다.
 export interface RegisteredLocationResult {
   id: string;
@@ -43,6 +57,7 @@ export interface RegisteredLocationResult {
   specSummary: string;
   imageUrl: string;
   imageStoragePath: string;
+  images: StoredLocationImage[];
 }
 
 // Firestore `locations` 컬렉션에서 조회한 장소 문서의 타입입니다.
@@ -58,45 +73,79 @@ export interface StoredLocationItem {
   parking: string;
   description: string;
   specSummary: string;
+  // 가장 먼저 저장된 대표 이미지 URL 및 Storage 경로
   imageUrl: string;
   imageStoragePath: string;
+  // 대표 이미지를 포함한 전체 이미지 목록 (0번 인덱스가 대표 이미지)
+  images: StoredLocationImage[];
   status: string;
   createdAtMillis: number;
 }
 
 /**
- * 1) 400x300으로 변환된 JPEG 이미지를 Firebase Storage에 업로드하고,
+ * 1) 400x300으로 변환된 1~5장의 JPEG 이미지를 순서대로 Firebase Storage에 업로드하고,
  * 2) 민감 정보(상세 주소·연락처)를 서버 API에서 AES-256-GCM 암호화한 뒤,
- * 3) 최종 장소 문서를 Firestore `locations` 컬렉션에 저장합니다.
+ * 3) 가장 먼저 저장된 1번 이미지를 대표 이미지로, 모든 이미지 정보를 `images` 배열로
+ *    Firestore `locations` 컬렉션에 저장합니다.
  */
 export async function registerLocation(
   user: User,
   input: RegisterLocationInput,
-  resizedImage: ResizedImageResult
+  resizedImages: ResizedImageResult[]
 ): Promise<RegisteredLocationResult> {
-  // 1. Firebase Storage에 저장할 고유한 경로를 생성합니다. (예: locations/{uid}/1733500000000-a1b2c3d4.jpg)
-  const randomSuffix =
-    typeof crypto !== "undefined" && "randomUUID" in crypto
-      ? crypto.randomUUID().slice(0, 8)
-      : Math.random().toString(36).slice(2, 10);
+  // 0. 이미지 개수 유효성 검증 (최소 1장, 최대 5장)
+  if (resizedImages.length === 0) {
+    throw new Error("최소 1장 이상의 이미지를 선택해 주세요.");
+  }
 
-  const imageStoragePath = `locations/${user.uid}/${Date.now()}-${randomSuffix}.jpg`;
-  const storageRef = ref(storage, imageStoragePath);
+  if (resizedImages.length > MAX_LOCATION_IMAGES) {
+    throw new Error(
+      `이미지는 최대 ${MAX_LOCATION_IMAGES}장까지만 등록할 수 있습니다.`
+    );
+  }
 
-  // 2. 300x300 변환된 JPEG Blob을 Firebase Storage에 업로드합니다.
-  await uploadBytes(storageRef, resizedImage.blob, {
-    contentType: "image/jpeg",
-    customMetadata: {
-      width: String(resizedImage.width),
-      height: String(resizedImage.height),
-      ownerUid: user.uid,
-    },
-  });
+  // 1. 선택된 모든 이미지를 순서대로 Firebase Storage에 업로드하고 각각의 정보를 수집합니다.
+  const uploadedImages: StoredLocationImage[] = [];
+  const batchTimestamp = Date.now();
 
-  // 3. 업로드된 이미지의 다운로드 URL을 발급받습니다.
-  const imageUrl = await getDownloadURL(storageRef);
+  for (let index = 0; index < resizedImages.length; index += 1) {
+    const item = resizedImages[index];
+    const randomSuffix =
+      typeof crypto !== "undefined" && "randomUUID" in crypto
+        ? crypto.randomUUID().slice(0, 8)
+        : Math.random().toString(36).slice(2, 10);
 
-  // 4. 민감한 운영 정보(상세 주소, 연락처)를 서버 API에서 AES-256-GCM 암호화합니다.
+    const storagePath = `locations/${user.uid}/${batchTimestamp}-${index}-${randomSuffix}.jpg`;
+    const storageRef = ref(storage, storagePath);
+
+    await uploadBytes(storageRef, item.blob, {
+      contentType: "image/jpeg",
+      customMetadata: {
+        width: String(item.width),
+        height: String(item.height),
+        order: String(index),
+        isPrimary: String(index === 0),
+        ownerUid: user.uid,
+      },
+    });
+
+    const downloadUrl = await getDownloadURL(storageRef);
+
+    uploadedImages.push({
+      url: downloadUrl,
+      storagePath,
+      width: item.width,
+      height: item.height,
+      bytes: item.bytes,
+      order: index,
+      isPrimary: index === 0,
+    });
+  }
+
+  // 가장 먼저 저장된 0번 이미지를 대표 이미지로 지정합니다.
+  const primaryImage = uploadedImages[0];
+
+  // 2. 민감한 운영 정보(상세 주소, 연락처)를 서버 API에서 AES-256-GCM 암호화합니다.
   const idToken = await user.getIdToken();
   const encryptResponse = await fetch("/api/locations/encrypt-fields", {
     method: "POST",
@@ -117,7 +166,7 @@ export async function registerLocation(
   const encryptedFields =
     (await encryptResponse.json()) as EncryptedLocationFieldsResponse;
 
-  // 5. 카드에 표시될 한 줄 스펙 요약 문자열을 자동 조합합니다.
+  // 3. 카드에 표시될 한 줄 스펙 요약 문자열을 자동 조합합니다.
   const summaryParts = [
     input.spaceType.trim(),
     input.region.trim(),
@@ -128,7 +177,7 @@ export async function registerLocation(
   const specSummary =
     summaryParts.slice(0, 3).join(" · ") || "표준 촬영 스펙 등록 완료";
 
-  // 6. Firestore `locations` 컬렉션에 최종 문서를 저장합니다.
+  // 4. Firestore `locations` 컬렉션에 대표 이미지 정보와 전체 `images` 배열을 함께 저장합니다.
   const docRef = await addDoc(collection(db, "locations"), {
     ownerUid: user.uid,
     title: input.title.trim(),
@@ -140,10 +189,12 @@ export async function registerLocation(
     parking: input.parking.trim(),
     description: input.description.trim(),
     specSummary,
-    imageUrl,
-    imageStoragePath,
-    imageWidth: resizedImage.width,
-    imageHeight: resizedImage.height,
+    imageUrl: primaryImage.url,
+    imageStoragePath: primaryImage.storagePath,
+    imageWidth: primaryImage.width,
+    imageHeight: primaryImage.height,
+    imageCount: uploadedImages.length,
+    images: uploadedImages,
     status: "AI SPEC READY",
     encryptedDetailAddress: encryptedFields.encryptedDetailAddress,
     encryptedContact: encryptedFields.encryptedContact,
@@ -156,9 +207,57 @@ export async function registerLocation(
     title: input.title.trim(),
     category: input.category,
     specSummary,
-    imageUrl,
-    imageStoragePath,
+    imageUrl: primaryImage.url,
+    imageStoragePath: primaryImage.storagePath,
+    images: uploadedImages,
   };
+}
+
+// Firestore 문서에서 `images` 배열을 안전하게 파싱합니다.
+// 기존 단일 이미지만 저장된 과거 문서도 호환되도록 1장짜리 배열로 자동 변환합니다.
+function parseStoredImages(data: Record<string, unknown>): StoredLocationImage[] {
+  const rawImages = data.images;
+  if (Array.isArray(rawImages) && rawImages.length > 0) {
+    const parsed = rawImages
+      .map((entry, idx): StoredLocationImage | null => {
+        if (!entry || typeof entry !== "object") return null;
+        const record = entry as Record<string, unknown>;
+        const url = String(record.url ?? "");
+        if (!url) return null;
+
+        return {
+          url,
+          storagePath: String(record.storagePath ?? ""),
+          width: Number(record.width ?? 400),
+          height: Number(record.height ?? 300),
+          bytes: Number(record.bytes ?? 0),
+          order: Number(record.order ?? idx),
+          isPrimary: Boolean(record.isPrimary ?? idx === 0),
+        };
+      })
+      .filter((img): img is StoredLocationImage => img !== null);
+
+    if (parsed.length > 0) {
+      parsed.sort((a, b) => a.order - b.order);
+      return parsed;
+    }
+  }
+
+  // 과거 단일 이미지 포맷 호환 처리
+  const fallbackUrl = String(data.imageUrl ?? "");
+  if (!fallbackUrl) return [];
+
+  return [
+    {
+      url: fallbackUrl,
+      storagePath: String(data.imageStoragePath ?? ""),
+      width: Number(data.imageWidth ?? 400),
+      height: Number(data.imageHeight ?? 300),
+      bytes: 0,
+      order: 0,
+      isPrimary: true,
+    },
+  ];
 }
 
 /**
@@ -182,6 +281,9 @@ export function subscribeMyLocations(
       const items: StoredLocationItem[] = snapshot.docs.map((docSnap) => {
         const data = docSnap.data();
         const createdAt = data.createdAt as Timestamp | undefined;
+        const parsedImages = parseStoredImages(data);
+        const primaryImageUrl =
+          parsedImages[0]?.url ?? String(data.imageUrl ?? "");
 
         return {
           id: docSnap.id,
@@ -195,8 +297,10 @@ export function subscribeMyLocations(
           parking: String(data.parking ?? ""),
           description: String(data.description ?? ""),
           specSummary: String(data.specSummary ?? ""),
-          imageUrl: String(data.imageUrl ?? ""),
-          imageStoragePath: String(data.imageStoragePath ?? ""),
+          imageUrl: primaryImageUrl,
+          imageStoragePath:
+            parsedImages[0]?.storagePath ?? String(data.imageStoragePath ?? ""),
+          images: parsedImages,
           status: String(data.status ?? "AI SPEC READY"),
           createdAtMillis: createdAt ? createdAt.toMillis() : 0,
         };
