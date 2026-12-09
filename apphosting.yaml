@@ -61,3 +61,16 @@ env:
     secret: USER_DATA_ENCRYPTION_KEY
     availability:
       - RUNTIME
+
+  # 3. 서버 전용 Google Gemini API 키 (Cloud Secret Manager 연동)
+  # 클라이언트 번들에 노출되지 않도록 RUNTIME 전용 시크릿으로 주입합니다.
+  - variable: GEMINI_API_KEY
+    secret: GEMINI_API_KEY
+    availability:
+      - RUNTIME
+
+  # 4. 사용할 Gemini 모델명 (서버 런타임 전용)
+  - variable: GEMINI_MODEL
+    value: gemini-3.5-flash-lite
+    availability:
+      - RUNTIME

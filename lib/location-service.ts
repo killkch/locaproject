@@ -260,6 +260,41 @@ function parseStoredImages(data: Record<string, unknown>): StoredLocationImage[]
   ];
 }
 
+// Firestore 문서 스냅샷의 데이터 객체를 공개 로케이션 타입(`StoredLocationItem`)으로 안전하게 변환합니다.
+// 보안 원칙: 암호화된 상세 주소(`encryptedDetailAddress`), 연락처(`encryptedContact`)는
+// 의도적으로 읽지 않으며 화면 상태 객체에 포함하지 않습니다.
+function mapDocumentDataToStoredLocation(
+  id: string,
+  data: Record<string, unknown>
+): StoredLocationItem {
+  const createdAt = data.createdAt as Timestamp | undefined;
+  const parsedImages = parseStoredImages(data);
+  const primaryImageUrl = parsedImages[0]?.url ?? String(data.imageUrl ?? "");
+
+  return {
+    id,
+    ownerUid: String(data.ownerUid ?? ""),
+    title: String(data.title ?? "제목 없는 공간"),
+    category: String(data.category ?? "기타"),
+    region: String(data.region ?? ""),
+    spaceType: String(data.spaceType ?? ""),
+    lighting: String(data.lighting ?? ""),
+    power: String(data.power ?? ""),
+    parking: String(data.parking ?? ""),
+    description: String(data.description ?? ""),
+    specSummary: String(data.specSummary ?? ""),
+    imageUrl: primaryImageUrl,
+    imageStoragePath:
+      parsedImages[0]?.storagePath ?? String(data.imageStoragePath ?? ""),
+    images: parsedImages,
+    status: String(data.status ?? "AI SPEC READY"),
+    createdAtMillis:
+      createdAt && typeof createdAt.toMillis === "function"
+        ? createdAt.toMillis()
+        : 0,
+  };
+}
+
 /**
  * Firestore `locations` 컬렉션에서 현재 로그인한 사용자(ownerUid)가 등록한 장소만
  * 실시간으로 구독(onSnapshot)하여 최신 등록순으로 반환합니다.
@@ -278,36 +313,46 @@ export function subscribeMyLocations(
   return onSnapshot(
     myLocationsQuery,
     (snapshot) => {
-      const items: StoredLocationItem[] = snapshot.docs.map((docSnap) => {
-        const data = docSnap.data();
-        const createdAt = data.createdAt as Timestamp | undefined;
-        const parsedImages = parseStoredImages(data);
-        const primaryImageUrl =
-          parsedImages[0]?.url ?? String(data.imageUrl ?? "");
+      const items: StoredLocationItem[] = snapshot.docs.map((docSnap) =>
+        mapDocumentDataToStoredLocation(docSnap.id, docSnap.data())
+      );
 
-        return {
-          id: docSnap.id,
-          ownerUid: String(data.ownerUid ?? ""),
-          title: String(data.title ?? "제목 없는 공간"),
-          category: String(data.category ?? "기타"),
-          region: String(data.region ?? ""),
-          spaceType: String(data.spaceType ?? ""),
-          lighting: String(data.lighting ?? ""),
-          power: String(data.power ?? ""),
-          parking: String(data.parking ?? ""),
-          description: String(data.description ?? ""),
-          specSummary: String(data.specSummary ?? ""),
-          imageUrl: primaryImageUrl,
-          imageStoragePath:
-            parsedImages[0]?.storagePath ?? String(data.imageStoragePath ?? ""),
-          images: parsedImages,
-          status: String(data.status ?? "AI SPEC READY"),
-          createdAtMillis: createdAt ? createdAt.toMillis() : 0,
-        };
+      // 최신에 등록한 장소가 맨 앞에 오도록 입력 시간 내림차순으로 정렬합니다.
+      items.sort((a, b) => b.createdAtMillis - a.createdAtMillis);
+      onData(items);
+    },
+    (error) => {
+      onError(error);
+    }
+  );
+}
+
+/**
+ * Firestore `locations` 컬렉션에 등록된 모든 공개 로케이션을
+ * 실시간으로 구독(onSnapshot)하여 입력 시간순(최신 등록순 기본)으로 반환합니다.
+ * 로케이션 아카이브(`/archive`) 페이지에서 비로그인/로그인 사용자 모두 열람할 수 있습니다.
+ */
+export function subscribeAllLocations(
+  onData: (items: StoredLocationItem[]) => void,
+  onError: (error: Error) => void
+): Unsubscribe {
+  const allLocationsRef = collection(db, "locations");
+
+  return onSnapshot(
+    allLocationsRef,
+    (snapshot) => {
+      const items: StoredLocationItem[] = snapshot.docs.map((docSnap) =>
+        mapDocumentDataToStoredLocation(docSnap.id, docSnap.data())
+      );
+
+      // 기본 정렬: 최근에 입력된 장소가 먼저 보이도록 입력 시간 내림차순(동점 시 ID 안정 정렬)
+      items.sort((a, b) => {
+        if (b.createdAtMillis !== a.createdAtMillis) {
+          return b.createdAtMillis - a.createdAtMillis;
+        }
+        return a.id.localeCompare(b.id);
       });
 
-      // 최신에 등록한 장소가 맨 앞에 오도록 내림차순 정렬합니다.
-      items.sort((a, b) => b.createdAtMillis - a.createdAtMillis);
       onData(items);
     },
     (error) => {
