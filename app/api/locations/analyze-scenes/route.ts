@@ -4,6 +4,10 @@ import {
   analyzeScenesWithGemini,
   type UploadedImagePayload,
 } from "@/lib/gemini-scene-analyzer";
+import {
+  ServerAuthError,
+  verifyFirebaseRequestUser,
+} from "@/lib/server-auth";
 import type { AnalysisMode } from "@/lib/scene-spec-types";
 
 // 서버 런타임은 Node.js로 명시하여 Buffer 및 표준 fetch를 안정적으로 사용합니다.
@@ -29,6 +33,9 @@ const MAX_PROMPT_LENGTH = 4000;
  */
 export async function POST(request: Request) {
   try {
+    // 0. 보안 검증: 로그인한 사용자(유효한 Firebase ID Token 보유자)만 AI 분석을 실행할 수 있습니다.
+    await verifyFirebaseRequestUser(request);
+
     const contentType = request.headers.get("content-type") ?? "";
     let mode: AnalysisMode = "search";
     let prompt = "";
@@ -128,6 +135,16 @@ export async function POST(request: Request) {
 
     return NextResponse.json(result, { status: 200 });
   } catch (error) {
+    if (error instanceof ServerAuthError) {
+      return NextResponse.json(
+        {
+          error: error.message,
+          code: error.code,
+        },
+        { status: error.statusCode }
+      );
+    }
+
     if (error instanceof GeminiApiError) {
       return NextResponse.json(
         {

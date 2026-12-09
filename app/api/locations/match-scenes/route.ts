@@ -8,6 +8,10 @@ import {
   fetchAllPublicLocations,
 } from "@/lib/location-adapter";
 import {
+  ServerAuthError,
+  verifyFirebaseRequestUser,
+} from "@/lib/server-auth";
+import {
   SCENE_CONDITION_FIELDS,
   createEmptySceneConditions,
   normalizeConditionValue,
@@ -86,6 +90,9 @@ function sanitizeIncomingScenes(rawScenes: unknown): AnalyzedScene[] {
  */
 export async function POST(request: Request) {
   try {
+    // 0. 보안 검증: 로그인한 사용자만 로케이션 매칭 API를 호출할 수 있습니다.
+    await verifyFirebaseRequestUser(request);
+
     const body = (await request.json()) as Partial<MatchScenesRequest>;
     const scenes = sanitizeIncomingScenes(body?.scenes);
 
@@ -107,6 +114,16 @@ export async function POST(request: Request) {
 
     return NextResponse.json(result, { status: 200 });
   } catch (error) {
+    if (error instanceof ServerAuthError) {
+      return NextResponse.json(
+        {
+          error: error.message,
+          code: error.code,
+        },
+        { status: error.statusCode }
+      );
+    }
+
     if (error instanceof FirestoreFetchError) {
       return NextResponse.json(
         {

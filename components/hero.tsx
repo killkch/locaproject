@@ -8,7 +8,9 @@ import {
   type DragEvent,
   type FormEvent,
 } from "react";
+import AuthModal from "@/components/auth-modal";
 import SceneMatchingWorkspace from "@/components/scene-matching-workspace";
+import { useAuth } from "@/contexts/auth-context";
 import { formatFileSize } from "@/lib/image-resize";
 import {
   normalizeConditionValue,
@@ -21,14 +23,13 @@ import {
 } from "@/lib/scene-spec-types";
 
 // 컴포저 카드의 두 탭별 안내 문구 설정입니다.
-// 실행 버튼 문구는 첨부 UI 기준에 맞춰 두 탭 모두 "AI로 장소 찾기 · 분석하기 ↑"를 사용합니다.
+// 기존 하단 안내 문구("로그인 없이도...")는 삭제하고, 비로그인 시 로그인 유도 문구만 표시합니다.
 const MODE_CONFIG: Record<
   AnalysisMode,
   {
     tabLabel: string;
     inputLabel: string;
     placeholder: string;
-    helperText: string;
   }
 > = {
   search: {
@@ -36,16 +37,12 @@ const MODE_CONFIG: Record<
     inputLabel: "SCENE SPEC OR LOCATION INPUT",
     placeholder:
       "찾고 싶은 장면·촬영 조건을 입력하거나, 분석할 장소 설명을 적어보세요\n예) S#1 새벽 신사동 편의점 실내에서 두 인물의 대화 장면 / S#2 주간 성수동 카페 통창 앞 미팅",
-    helperText:
-      "로그인 없이도 표준화된 로케이션 스펙과 AI 분석 예시를 바로 확인할 수 있어요.",
   },
   analyze: {
     tabLabel: "사진 올려 AI 분석 체험",
     inputLabel: "REFERENCE PHOTO & SCENE NOTES",
     placeholder:
       "참고 사진과 함께 보충 장면 설명이나 촬영 조건을 적어주세요 (선택 · 예: 야간 촬영, 주차 5대 이상, 3상 전력)",
-    helperText:
-      "참고할 장소 사진이나 보충 설명을 올리면 AI가 9개 촬영 조건을 추출해 수정·매칭할 수 있게 정리해 드려요.",
   },
 };
 
@@ -127,6 +124,25 @@ function PhotoUploadIcon() {
   );
 }
 
+// 로그인 필요 안내 자물쇠 아이콘(SVG)입니다.
+function LockIcon() {
+  return (
+    <svg
+      className="w-4 h-4 text-accent-amber shrink-0"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.8"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+    >
+      <rect x="4" y="11" width="16" height="10" rx="2" />
+      <path d="M8 11V7a4 4 0 0 1 8 0v4" />
+    </svg>
+  );
+}
+
 // 버튼 로딩 스피너 아이콘입니다.
 function SpinnerIcon() {
   return (
@@ -155,6 +171,12 @@ function SpinnerIcon() {
 
 // 메인 페이지 Hero 및 AI 장면 분석 → 9개 항목 편집 → Firestore Top 3 매칭 컴포넌트입니다.
 export default function Hero() {
+  // Firebase 로그인 상태 확인 (AI 분석·매칭은 로그인한 사용자만 이용 가능)
+  const { user, loading: authLoading } = useAuth();
+  const isLoggedIn = !authLoading && user !== null;
+  // 비로그인 상태에서 AI 분석을 시도하거나 로그인 링크를 누를 때 띄울 로그인 팝업 상태
+  const [isAuthModalOpen, setIsAuthModalOpen] = useState<boolean>(false);
+
   // 1) 입력 카드 상태
   const [mode, setMode] = useState<AnalysisMode>("search");
   const [prompt, setPrompt] = useState<string>("");
@@ -277,8 +299,18 @@ export default function Hero() {
   };
 
   // [1단계] 서버 측 Gemini 장면 분석(`/api/locations/analyze-scenes`) 실행
+  // 로그인한 사용자만 Firebase ID Token을 첨부해 호출할 수 있습니다.
   const executeSceneAnalysis = async () => {
-    if (isAnalyzing) return;
+    if (isAnalyzing || authLoading) return;
+
+    // 비로그인 상태에서는 API를 호출하지 않고 로그인 유도 문구와 로그인 팝업을 표시합니다.
+    if (!user) {
+      setValidationMessage(
+        "AI로 장소 찾기 · 분석하기는 로그인 후 이용할 수 있습니다. 먼저 로그인해 주세요."
+      );
+      setIsAuthModalOpen(true);
+      return;
+    }
 
     const trimmedPrompt = prompt.trim();
     const hasImage = mode === "analyze" && selectedFile !== null;
@@ -303,6 +335,9 @@ export default function Hero() {
     setStatusMessage("Gemini AI가 장면별 9개 촬영 조건을 분석 중입니다…");
 
     try {
+      // 서버 측 인증 검증을 위해 현재 로그인 사용자의 Firebase ID Token을 발급받습니다.
+      const idToken = await user.getIdToken();
+
       const formData = new FormData();
       formData.append("mode", mode);
       formData.append("prompt", trimmedPrompt);
@@ -312,6 +347,9 @@ export default function Hero() {
 
       const response = await fetch("/api/locations/analyze-scenes", {
         method: "POST",
+        headers: {
+          Authorization: `Bearer ${idToken}`,
+        },
         body: formData,
       });
 
@@ -437,6 +475,11 @@ export default function Hero() {
   const executeMatchForScenes = async (targetScenes: AnalyzedScene[]) => {
     if (targetScenes.length === 0) return;
 
+    if (!user) {
+      setIsAuthModalOpen(true);
+      return;
+    }
+
     const targetIds = targetScenes.map((s) => s.sceneId);
 
     // 요청 전 모든 조건 값을 안전하게 정규화(빈 값 -> "미지정")합니다.
@@ -503,9 +546,14 @@ export default function Hero() {
     });
 
     try {
+      const idToken = await user.getIdToken();
+
       const response = await fetch("/api/locations/match-scenes", {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${idToken}`,
+        },
         body: JSON.stringify({ scenes: normalizedPayloadScenes }),
       });
 
@@ -631,7 +679,11 @@ export default function Hero() {
               </div>
 
               <span className="font-mono text-mono-sm uppercase text-light-outline">
-                GUEST PREVIEW
+                {authLoading
+                  ? "CHECKING AUTH"
+                  : isLoggedIn
+                    ? "MEMBER ACCESS"
+                    : "LOGIN REQUIRED"}
               </span>
             </div>
 
@@ -684,7 +736,8 @@ export default function Hero() {
                             {selectedFile.name}
                           </span>
                           <span className="font-mono text-mono-sm text-light-outline tabular-nums">
-                            {formatFileSize(selectedFile.size)} · AI 장면 조건 분석 대기
+                            {formatFileSize(selectedFile.size)} · AI 장면 조건
+                            분석 대기
                           </span>
                         </div>
                       </div>
@@ -742,7 +795,8 @@ export default function Hero() {
                           참고할 장소 사진을 끌어다 놓거나 클릭하여 업로드하세요
                         </span>
                         <span className="font-body text-body-sm text-light-on-surface-variant">
-                          JPG, PNG, WEBP 지원 · 최대 5MB (확인되지 않은 조건은 자동으로 &apos;미지정&apos; 표기)
+                          JPG, PNG, WEBP 지원 · 최대 5MB (확인되지 않은 조건은
+                          자동으로 &apos;미지정&apos; 표기)
                         </span>
                       </div>
                     </div>
@@ -766,28 +820,55 @@ export default function Hero() {
                 className="w-full resize-none border-0 bg-transparent p-0 font-body text-body-lg text-light-on-surface placeholder:text-light-outline focus:ring-0 focus:outline-none disabled:opacity-60"
               />
 
-              {/* 빈 입력 또는 파일 형식 오류 인라인 안내 */}
+              {/* 빈 입력, 파일 형식 오류 또는 비로그인 시도 안내 */}
               {validationMessage && (
                 <div
                   role="alert"
-                  className="rounded border border-light-error/30 bg-light-error/5 px-3 py-2 font-body text-body-sm text-light-error"
+                  className="rounded border border-light-error/30 bg-light-error/5 px-3 py-2 flex flex-wrap items-center justify-between gap-2 font-body text-body-sm text-light-error"
                 >
-                  {validationMessage}
+                  <span>{validationMessage}</span>
+                  {!isLoggedIn && !authLoading && (
+                    <button
+                      type="button"
+                      onClick={() => setIsAuthModalOpen(true)}
+                      className="rounded bg-light-primary text-light-on-primary px-3 py-1 font-label text-label-sm hover:bg-light-primary-container transition-colors cursor-pointer"
+                    >
+                      로그인하기
+                    </button>
+                  )}
                 </div>
               )}
             </div>
 
-            {/* 하단 안내 문구 및 실행 버튼 영역 */}
+            {/* 하단 액션 바: 비로그인 시 로그인 유도 문구 표시, 로그인 시 바로 분석 실행 */}
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-gutter-md px-gutter-md md:px-gutter-lg py-gutter-md border-t border-light-outline-variant bg-light-surface-container-low rounded-b-lg">
-              <p className="font-body text-body-sm text-light-on-surface-variant">
-                {isAnalyzing
-                  ? "Gemini AI가 입력된 장면에서 9개 표준 촬영 조건을 추출하고 있습니다…"
-                  : currentConfig.helperText}
-              </p>
+              {isAnalyzing ? (
+                <p className="font-body text-body-sm text-light-on-surface-variant">
+                  Gemini AI가 입력된 장면에서 9개 표준 촬영 조건을 추출하고
+                  있습니다…
+                </p>
+              ) : !authLoading && !isLoggedIn ? (
+                <div className="flex flex-wrap items-center gap-2">
+                  <LockIcon />
+                  <p className="font-body text-body-sm text-light-on-surface">
+                    <strong>AI로 장소 찾기 · 분석하기</strong>는 로그인 후
+                    이용할 수 있어요.
+                  </p>
+                  <button
+                    type="button"
+                    onClick={() => setIsAuthModalOpen(true)}
+                    className="font-label text-label-sm text-studio-blue hover:underline underline-offset-2 cursor-pointer"
+                  >
+                    로그인 · 회원가입 →
+                  </button>
+                </div>
+              ) : (
+                <div aria-hidden="true" />
+              )}
 
               <button
                 type="submit"
-                disabled={isAnalyzing}
+                disabled={isAnalyzing || authLoading}
                 aria-busy={isAnalyzing}
                 className="inline-flex items-center justify-center gap-gutter-sm rounded bg-light-primary text-light-on-primary px-gutter-lg py-gutter-sm font-label text-label-lg transition-colors duration-state-change ease-state-change hover:bg-light-primary-container focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-primary focus-visible:ring-offset-2 shrink-0 cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed"
               >
@@ -954,14 +1035,20 @@ export default function Hero() {
                   수 있습니다.
                 </li>
                 <li>
-                  실제 장소 등록, 프로젝트 저장, 섭외 문의는 로그인 후 이용할 수
-                  있습니다.
+                  AI 장소 분석·매칭, 실제 장소 등록, 프로젝트 저장, 섭외 문의는
+                  로그인 후 이용할 수 있습니다.
                 </li>
               </ul>
             </div>
           </div>
         </section>
       </div>
+
+      {/* 비로그인 상태에서 AI 분석 시도 또는 로그인 유도 버튼 클릭 시 열리는 인증 모달 */}
+      <AuthModal
+        isOpen={isAuthModalOpen && !isLoggedIn}
+        onClose={() => setIsAuthModalOpen(false)}
+      />
     </main>
   );
 }
