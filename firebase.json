@@ -1,4 +1,18 @@
 {
+  "apphosting": {
+    "backendId": "locaproject-1",
+    "rootDir": ".",
+    "ignore": [
+      "node_modules",
+      ".git",
+      ".next",
+      ".env.local",
+      "firebase-debug.log",
+      "firebase-debug.*.log",
+      "functions"
+    ],
+    "alwaysDeployFromSource": true
+  },
   "auth": {
     "providers": {
       "emailPassword": true,
